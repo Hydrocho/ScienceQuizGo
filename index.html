@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>픽셀 퀘스트 · 과학 퀴즈 대모험</title><link rel="stylesheet" href="style.css"><script src="art.js" defer></script><script src="game.js" defer></script><script src="hall.js" defer></script></head>
+<body>
+<main><section class="console" aria-label="모험 보드"><div class="hud"><div class="stage"><h1>과학 퀴즈 대모험</h1><span class="stageNo" id="stageNo"></span><b id="stage"></b></div><div class="corner"><div class="stats"><span id="hearts" role="img"></span><span id="turn"></span><span class="sep"></span><b id="position"></b><small>/ 100</small></div><details id="menu"><summary aria-label="더보기" title="더보기">☰</summary><div class="navbtns"><button id="hallOpen">명예의 전당</button><button id="sound" aria-label="효과음 켜기" aria-pressed="false">♫ <span>효과음 OFF</span></button><button id="fullscreen" hidden>전체 화면</button><button id="help"><b>?</b> 게임 방법</button><button id="creditsOpen" aria-haspopup="dialog">만든 사람들</button></div></details></div></div>
+<div id="scene"><canvas id="landscape" aria-hidden="true"></canvas><div class="station" id="station" hidden><button id="pull" disabled aria-label="슬롯 손잡이 당기기"><canvas id="machine" width="94" height="112" aria-hidden="true"></canvas><span id="pullLabel">슬롯 대기</span></button></div><div id="scroll" tabindex="0" aria-label="모험 보드. 위로 스크롤하면 높은 층을 볼 수 있습니다"><div id="world"><canvas id="routes" aria-hidden="true"></canvas><div id="board"></div><canvas id="player" aria-label="탐험가"></canvas><div id="bubble" role="status"><small id="category"></small><strong id="question"></strong></div></div></div></div>
+<div class="dock"><div class="quizControls"><div class="dockline"><div class="prompt"><i></i><span id="feedback" role="status"></span></div><span id="floor"></span></div><div id="choices"></div><button class="primary" id="submit" hidden>다음 문제</button></div></div></section>
+</main>
+<dialog id="over" aria-labelledby="overTitle"><h2 id="overTitle" aria-label="GAME OVER"><canvas id="gameOverArt" width="153" height="26" aria-hidden="true">GAME OVER</canvas></h2><p id="lastCorrect"></p><p id="result"></p><button class="primary" id="restart">다시 도전</button> <button class="primary" id="overHall">명예의 전당</button></dialog><dialog id="rules"><h2>게임 방법</h2><p>1번 칸에서 출발해 과학 퀴즈를 풀며 100번 칸에 도착하세요. 각 층은 5칸이며 층마다 진행 방향이 바뀝니다.</p><p>온라인으로 완주하면 명예의 전당에 공개 이름을 등록할 수 있습니다. 등록 순서대로 20명까지, 브라우저당 한 번입니다. 오른쪽 위 ☰ 더보기에서 명단을 확인하세요.</p><h3>슬롯 기호</h3><p>일반 칸에서 정답을 맞히면 손잡이를 당기세요. 가운데 줄에 멈춘 세 기호가 결과입니다.</p><ul><li><b>0 · 1 · 2</b> — 세 숫자의 합만큼 이동합니다. 숫자가 나오면 1~6칸이 각각 같은 확률(1/6)로 나옵니다.</li><li><b>하트 세 개</b> — 하트 하나를 회복합니다.</li><li><b>폭탄 세 개</b> — 같은 열의 한 층 아래로 떨어집니다.</li><li>사다리 칸에서는 다음 턴에 정답을 맞히면 표시된 칸으로 올라갑니다.</li><li>폭탄칸에 착지하면 폭탄이 터지고 같은 열의 한 층 아래로 떨어집니다. 폭탄은 원래 자리에 다시 생깁니다. 폭탄칸은 4층부터 등장하며 지나칠 때는 터지지 않습니다.</li><li>미끄럼틀 칸에 도착하면 즉시 아래로 내려갑니다.</li><li>오답이면 하트가 하나 줄고 제자리에 머뭅니다. 마지막 하트가 깨지면 게임 종료 화면에 정답과 탐험 기록이 자동으로 표시됩니다.</li><li>구름섬(36번)과 별빛 천문대(71번)에 처음 들어가면 하트를 하나 회복합니다. 최대 3개입니다.</li><li>하트와 폭탄은 그 턴의 이동을 대신합니다. 하트가 가득 찼거나 1층에서 폭탄이 터지면 제자리에 머뭅니다.</li><li>전진 중 100번에 도착하면 성공입니다.</li></ul><button class="primary" id="close">알겠어요</button></dialog><dialog id="hall" aria-labelledby="hallTitle">
+<h2 id="hallTitle">★ 명예의 전당</h2>
+<p class="prizeNotice">명예의 전당에 이름을 올린 분은 <strong>조광근 님</strong>을 찾아가시면 상품을 받을 수 있어요.</p>
+<p id="hallState" role="status"></p>
+<p id="hallMessage" role="status"></p>
+<form id="engrave" hidden><label for="nickname">공개할 이름 또는 별명</label>
+<input id="nickname" maxlength="16" required placeholder="1~16자" autocomplete="off">
+<button id="saveName" class="primary">이름 새기기</button></form>
+<ol id="hallList"></ol>
+<button class="primary" id="hallRefresh">새로고침</button> <button class="primary" id="hallClose" autofocus>닫기</button>
+</dialog>
+<dialog id="connection" aria-labelledby="connectionTitle"><form method="dialog">
+<h2 id="connectionTitle">서버 연결을 확인해 주세요</h2>
+<p>오프라인으로 계속하면 이번 판은 명예의 전당에 등록할 수 없어요.</p>
+<button class="primary" value="retry">다시 연결</button> <button class="primary" value="offline">오프라인으로 계속</button>
+</form></dialog><dialog id="credits" aria-labelledby="creditsTitle" aria-describedby="creditsText">
+<canvas id="clubArt" width="132" height="54" role="img" aria-label="실험대에 모인 과학 사랑 동아리 여학생 세 명"></canvas>
+<div class="creditsBody">
+<h2 id="creditsTitle">만든 사람들</h2>
+<p id="creditsText">이 게임은 과학 동아리 <strong>‘과학 사랑’</strong> 여학생들이 제안한 아이디어를 바탕으로 만들었습니다.</p>
+<form method="dialog"><button class="primary" autofocus>닫기</button></form>
+</div></dialog></body></html>
+

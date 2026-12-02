@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>초원 러너 · 픽셀 퀘스트</title><link rel="stylesheet" href="style.css"><script defer src="art.js"></script><script defer src="game.js"></script></head><body>
+<header><div class="brand"><canvas id="avatar" width="24" height="24"></canvas>픽셀 퀘스트</div><div class="toolbar"><button id="pause" disabled>Ⅱ 일시정지</button><button id="help">? 게임 방법</button></div></header>
+<main><section id="field" aria-label="햇살 초원 달리기 코스"><canvas id="sky"></canvas><canvas id="track" aria-hidden="true"></canvas>
+<div class="hud"><span class="world">01</span> 햇살 초원</div><div class="health" role="img" id="health"></div>
+<div id="intro" class="intro"><div class="eyebrow"><i></i> MEADOW RUN</div><h1>초원 러너</h1><p>장애물을 뛰어넘고, 과학 퀴즈로<br>구름다리 지름길을 여세요.</p><button id="start" class="gold">▶ 달리기 시작</button></div>
+<div id="hint" class="hint" role="status" hidden></div>
+<div id="overlay" hidden><section class="card"><small id="tag"></small><h2 id="title"></h2><p id="description"></p><canvas hidden id="machine" width="94" height="112" aria-label="보상 슬롯 머신"></canvas><div id="actions"></div></section></div>
+</section><footer><div class="distance"><strong id="meters">0</strong> / 900 m</div><div class="map"><div class="bar"><div id="progress"></div><i style="left:23.3%"></i><i style="left:50%"></i><i style="left:75.5%"></i></div><div class="labels"><span>출발</span><span>결승 게이트</span></div></div><button id="jump" disabled>↑ 점프 <kbd>SPACE</kbd></button></footer></main>
+<dialog id="rules"><h2>게임 방법</h2><p>자동으로 달리는 탐험가를 스페이스바, 화면 탭 또는 점프 버튼으로 뛰게 하세요. 통나무와 폭탄에 닿으면 하트를 하나 잃습니다.</p><p>노란 갈림길 안내가 뜰 때 점프하면 선택 퀴즈에 도전합니다. 정답이면 지름길로 장애물을 건너뛰고, 오답이면 안전하게 일반길로 돌아옵니다. 중간 탐사소에서는 모두 한 문제를 풉니다.</p><p>900 m를 완주하면 슬롯을 한 번 돌립니다. 숫자의 합은 보너스 별이 되고 하트 세 개는 생명 하나를 회복합니다. 하트가 가득하면 별 3개를 받아요.</p><button id="close" class="gold">알겠어요</button></dialog></body></html>
