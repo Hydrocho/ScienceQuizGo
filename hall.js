@@ -29,7 +29,7 @@ async function recordTurn(answer){
   $('feedback').textContent='탐험 기록을 확인하고 있어요…';
   while(runId){
     try{
-      reply=await rpc('turn',{run_id:runId,player_id:playerId,num:turn,quiz:pool.indexOf(question),choice:answer});
+      reply=await rpc('turn',{run_id:runId,player_id:playerId,num:turn,quiz:pool.indexOf(question),choice:answer,bank_size:pool.length});
       return;
     }catch{
       const retry=await new Promise(resolve=>{
