@@ -47,6 +47,7 @@ const koreanTime=new Intl.DateTimeFormat('ko-KR',{
 });
 let prizeSession=null, sessionTimer, unlockAttempt=0, taps=0, lastTap=0;
 function lockPrizes(){
+  if($('renameDialog').open)$('renameDialog').close();
   unlockAttempt++;
   clearTimeout(sessionTimer);
   const old=prizeSession;
@@ -81,7 +82,7 @@ $('prizeForm').onsubmit=async e=>{
     }
     prizeSession=result.session;
     sessionTimer=setTimeout(()=>{lockPrizes();$('hallMessage').textContent='관리 시간이 끝났어요.';},600000);
-    $('prizeForm').hidden=true;$('hallMessage').textContent='상품 수령 관리 중';
+    $('prizeForm').hidden=true;$('hallMessage').textContent='명예의 전당 관리 중';
     await refreshHall();
   }catch{if(attempt===unlockAttempt)$('hallMessage').textContent='연결 후 다시 시도해 주세요.';}
   finally{if(attempt===unlockAttempt)$('prizeConfirm').disabled=false;}
@@ -101,6 +102,43 @@ async function changeReceipt(entry,button){
     $('hallMessage').textContent=error.message==='session expired'?'관리 시간이 끝났어요. 다시 인증해 주세요.':'처리 결과를 확인하지 못했어요. 새로고침해 주세요.';
   }finally{button.disabled=false;}
 }
+function editName(entry){
+  const session=prizeSession;
+  if(!session)return;
+  const dialog=$('renameDialog'),input=$('newName'),save=$('renameSave');
+  $('renameStudent').textContent=entry.rank+'위 · '+entry.name;
+  $('renameMessage').textContent='';
+  input.value=entry.name;save.disabled=false;
+  dialog.showModal();input.select();
+  $('renameForm').onsubmit=async event=>{
+    event.preventDefault();
+    if(save.disabled||session!==prizeSession)return;
+    const name=input.value.trim().normalize('NFC');
+    if(!validHallName(name)){
+      $('renameMessage').textContent=nameHint;input.focus();return;
+    }
+    save.disabled=true;$('renameCancel').disabled=true;
+    try{
+      await rpc('prize_rename',{session_id:session,student_rank:entry.rank,previous_name:entry.name,display_name:name});
+      if(session!==prizeSession)return;
+      dialog.close();$('hallMessage').textContent=entry.rank+'위 이름 변경 완료 · '+name;
+      await refreshHall();
+    }catch(error){
+      if(session!==prizeSession)return;
+      if(error.message==='session expired'){
+        lockPrizes();$('hallMessage').textContent='관리 시간이 끝났어요. 다시 인증해 주세요.';
+      }else if(error.message==='name changed'){
+        dialog.close();$('hallMessage').textContent='다른 관리자가 이름을 변경했어요. 최신 이름을 확인해 주세요.';await refreshHall();
+      }else{
+        $('renameMessage').textContent='저장 결과를 확인하지 못했어요. 다시 시도하거나 취소 후 새로고침하세요.';
+      }
+    }finally{save.disabled=false;$('renameCancel').disabled=false;}
+  };
+}
+$('renameDialog').oncancel=event=>{if($('renameSave').disabled)event.preventDefault();};
+$('renameCancel').onclick=()=>$('renameDialog').close();
+const validHallName=name=>/^[가-힣a-zA-Z0-9 _-]{1,16}$/.test(name);
+const nameHint='한글, 영문, 숫자, 공백, 밑줄, 하이픈으로 1~16자를 입력해 주세요.';
 async function refreshHall(){
   const request=++listing;
   $('hallState').textContent='명단을 불러오는 중…';
@@ -119,7 +157,11 @@ async function refreshHall(){
       if(prizeSession){
         const button=document.createElement('button');button.textContent=entry.received?'수령취소':'상품수령';
         button.setAttribute('aria-label',entry.name+' '+button.textContent);
-        button.onclick=()=>changeReceipt(entry,button);heading.append(button);
+        button.onclick=()=>changeReceipt(entry,button);const rename=document.createElement('button');
+        rename.textContent='이름 변경';rename.setAttribute('aria-label',entry.name+' 이름 변경');
+        rename.onclick=()=>editName(entry);
+        const controls=document.createElement('span');controls.className='prizeControls';
+        controls.append(rename,button);heading.append(controls);
       }
       row.append(heading,time);$('hallList').append(row);
     }
@@ -146,8 +188,8 @@ function celebrate(){
 $('engrave').onsubmit=async event=>{
   event.preventDefault();
   const name=$('nickname').value.trim().normalize('NFC');
-  if(!/^[가-힣a-zA-Z0-9 _-]{1,16}$/.test(name)){
-    $('hallMessage').textContent='한글, 영문, 숫자, 공백, 밑줄, 하이픈으로 1~16자를 입력해 주세요.';return;
+  if(!validHallName(name)){
+    $('hallMessage').textContent=nameHint;return;
   }
   if(!pending||$('saveName').disabled)return;
   $('saveName').disabled=true;

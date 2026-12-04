@@ -145,3 +145,7 @@ summary::-webkit-details-marker{display:none}
 #prizePin{width:6em;padding:7px;font:inherit}
 .prizeRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .prizeRow button{flex:none;border:1px solid #58745d;border-radius:3px;background:#ecf5de;padding:5px 8px}
+
+.prizeControls{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.prizeRow{flex-wrap:wrap}
+#renameDialog{width:min(360px,92vw)}#renameDialog h2{margin-top:0}
+#newName{display:block;width:100%;margin-top:6px;padding:8px;font:inherit}

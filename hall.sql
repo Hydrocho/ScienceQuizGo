@@ -148,5 +148,19 @@ $$;
 revoke all on function public.sqg_prize_unlock(text),public.sqg_prize_close(uuid),public.sqg_prize_set(uuid,int,boolean),public.sqg_prize_list() from public;
 grant execute on function public.sqg_prize_unlock(text),public.sqg_prize_close(uuid),public.sqg_prize_set(uuid,int,boolean),public.sqg_prize_list() to anon,authenticated;
 
+create function public.sqg_prize_rename(session_id uuid, student_rank int, previous_name text, display_name text)
+returns text language plpgsql security definer set search_path='' as $$
+declare new_name text := btrim(display_name);
+begin
+ perform 1 from sciencequizgo.prize_sessions where id=session_id and expires>now() for share;
+ if not found then raise exception 'session expired'; end if;
+ if new_name is null or new_name !~ '^[가-힣a-zA-Z0-9 _-]{1,16}$' then raise exception 'invalid name'; end if;
+ update sciencequizgo.hall set name=new_name where rank=student_rank and name in (previous_name,new_name);
+ if not found then raise exception 'name changed'; end if;
+ return new_name;
+end $$;
+revoke all on function public.sqg_prize_rename(uuid,int,text,text) from public;
+grant execute on function public.sqg_prize_rename(uuid,int,text,text) to anon,authenticated;
+
 notify pgrst,'reload schema';
 commit;
