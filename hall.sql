@@ -9,7 +9,7 @@ create table sciencequizgo.runs(
 );
 create index on sciencequizgo.runs(touched);
 create table sciencequizgo.hall(
- rank int primary key check(rank between 1 and 20), player uuid unique not null,
+ rank int primary key check(rank between 1 and 30), player uuid unique not null,
  name text not null, registered timestamptz not null default clock_timestamp()
 );
 alter table sciencequizgo.runs enable row level security;
@@ -93,7 +93,7 @@ begin
  select rank into place from sciencequizgo.hall where player=player_id;
  if found then return -place; end if;
  select count(*)+1 into place from sciencequizgo.hall;
- if place>20 then return 0; end if;
+ if place>30 then return 0; end if;
  insert into sciencequizgo.hall(rank,player,name) values(place,player_id,btrim(display_name));
  return place;
 end $$;

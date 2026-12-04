@@ -61,8 +61,8 @@ async function refreshHall(){
       time.textContent=koreanTime.format(new Date(entry.registered));
       row.append(name,time);$('hallList').append(row);
     }
-    $('hallState').textContent=entries.length+' / 20명 · 한국 시간'+(entries.length===20?' · 등록 마감':entries.length?'':' · 첫 완주자를 기다려요.');
-    $('engrave').hidden=!pending||entries.length===20;
+    $('hallState').textContent=entries.length+' / 30명 · 한국 시간'+(entries.length>=30?' · 등록 마감':entries.length?'':' · 첫 완주자를 기다려요.');
+    $('engrave').hidden=!pending||entries.length>=30;
   }catch{
     if(request===listing)$('hallState').textContent='명단을 불러오지 못했어요. 연결 후 새로고침을 눌러 주세요.';
   }
@@ -91,7 +91,7 @@ $('engrave').onsubmit=async event=>{
   $('saveName').disabled=true;
   try{
     const place=await rpc('register',{run_id:pending,player_id:playerId,display_name:name});
-    $('hallMessage').textContent=place>0?place+'번째로 이름을 새겼어요!':place===0?'20명 등록이 마감됐어요.':(-place)+'번째로 이미 등록했어요.';
+    $('hallMessage').textContent=place>0?place+'번째로 이름을 새겼어요!':place===0?'30명 등록이 마감됐어요.':(-place)+'번째로 이미 등록했어요.';
     pending=null;saved('finish','');$('engrave').hidden=true;await refreshHall();
   }catch(error){
     $('hallMessage').textContent=error.message==='finish required'?'완주 기록이 만료됐어요. 다시 완주해 주세요.':'등록을 확인하지 못했어요. 다시 시도해 주세요.';
