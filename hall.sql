@@ -99,5 +99,54 @@ begin
 end $$;
 revoke all on function public.sqg_turn(uuid,uuid,int,int,text,int),public.sqg_turn(uuid,uuid,int,int,text),public.sqg_list(),public.sqg_register(uuid,uuid,text) from public;
 grant execute on function public.sqg_turn(uuid,uuid,int,int,text,int),public.sqg_turn(uuid,uuid,int,int,text),public.sqg_list(),public.sqg_register(uuid,uuid,text) to anon,authenticated;
+alter table sciencequizgo.hall add column received boolean not null default false;
+create table sciencequizgo.prize_access(
+ singleton boolean primary key default true check(singleton),
+ pin_hash text not null, failures int not null default 0, since timestamptz
+);
+create table sciencequizgo.prize_sessions(id uuid primary key, expires timestamptz not null);
+alter table sciencequizgo.prize_access enable row level security;
+alter table sciencequizgo.prize_sessions enable row level security;
+revoke all on sciencequizgo.prize_access, sciencequizgo.prize_sessions from public,anon,authenticated;
+-- Provision the administrator's salted PIN hash separately, through a private DB connection.
+create function public.sqg_prize_unlock(pin text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare a sciencequizgo.prize_access; session_id uuid;
+begin
+ select * into strict a from sciencequizgo.prize_access for update;
+ if a.since is null or a.since<=now()-interval '5 minutes' then
+   a.failures:=0; a.since:=now();
+ end if;
+ if a.failures>=5 then return '{"status":"limited"}'::jsonb; end if;
+ if pin is null or pin !~ '^[0-9]{4}$' or extensions.crypt(pin,a.pin_hash) is distinct from a.pin_hash then
+   update sciencequizgo.prize_access set failures=a.failures+1,since=a.since where singleton;
+   return jsonb_build_object('status',case when a.failures+1>=5 then 'limited' else 'invalid' end);
+ end if;
+ update sciencequizgo.prize_access set failures=0,since=null where singleton;
+ delete from sciencequizgo.prize_sessions where expires<=now();
+ session_id:=gen_random_uuid();
+ insert into sciencequizgo.prize_sessions values(session_id, now()+interval '10 minutes');
+ return jsonb_build_object('status','ok','session',session_id);
+end $$;
+create function public.sqg_prize_close(session_id uuid) returns void
+language sql security definer set search_path='' as $$
+ delete from sciencequizgo.prize_sessions where id=session_id
+$$;
+create function public.sqg_prize_set(session_id uuid, student_rank int, collected boolean) returns boolean
+language plpgsql security definer set search_path='' as $$
+begin
+ perform 1 from sciencequizgo.prize_sessions where id=session_id and expires>now() for share;
+ if not found then raise exception 'session expired'; end if;
+ update sciencequizgo.hall set received=collected where rank=student_rank;
+ if not found then raise exception 'entry missing'; end if;
+ return collected;
+end $$;
+create function public.sqg_prize_list() returns table(rank int,name text,registered timestamptz,received boolean)
+language sql stable security definer set search_path='' as $$
+ select rank,name,registered,received from sciencequizgo.hall order by rank
+$$;
+revoke all on function public.sqg_prize_unlock(text),public.sqg_prize_close(uuid),public.sqg_prize_set(uuid,int,boolean),public.sqg_prize_list() from public;
+grant execute on function public.sqg_prize_unlock(text),public.sqg_prize_close(uuid),public.sqg_prize_set(uuid,int,boolean),public.sqg_prize_list() to anon,authenticated;
+
 notify pgrst,'reload schema';
 commit;

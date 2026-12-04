@@ -45,21 +45,83 @@ const koreanTime=new Intl.DateTimeFormat('ko-KR',{
   timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',
   hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
 });
+let prizeSession=null, sessionTimer, unlockAttempt=0, taps=0, lastTap=0;
+function lockPrizes(){
+  unlockAttempt++;
+  clearTimeout(sessionTimer);
+  const old=prizeSession;
+  prizeSession=null;taps=0;
+  $('prizeForm').reset();$('prizeForm').hidden=true;$('prizeConfirm').disabled=false;
+  $('hallList').querySelectorAll('button').forEach(b=>b.remove());
+  if(old)rpc('prize_close',{session_id:old}).catch(()=>{});
+}
+$('hall').addEventListener('close',()=>{listing++;lockPrizes();$('hallMessage').textContent='';});
+$('hall').addEventListener('click',event=>{if(!event.target.closest('#prizeTrigger'))taps=0;});
+$('prizeTrigger').onclick=()=>{
+  if(prizeSession||!$('prizeForm').hidden)return;
+  const now=performance.now();taps=now-lastTap<=1200?taps+1:1;lastTap=now;
+  if(taps===5){taps=0;$('prizeForm').hidden=false;$('prizePin').focus();}
+};
+$('prizeCancel').onclick=lockPrizes;
+$('prizeForm').onsubmit=async e=>{
+  e.preventDefault();
+  if($('prizeConfirm').disabled)return;
+  const attempt=++unlockAttempt;
+  $('prizeConfirm').disabled=true;
+  const pin=$('prizePin').value;$('prizePin').value='';
+  try{
+    const result=await rpc('prize_unlock',{pin});
+    if(attempt!==unlockAttempt){
+      if(result.session)rpc('prize_close',{session_id:result.session}).catch(()=>{});
+      return;
+    }
+    if(result.status!=='ok'){
+      $('hallMessage').textContent=result.status==='limited'?'입력 횟수를 초과했어요. 5분 후 다시 시도하세요.':'암호가 맞지 않아요.';
+      $('prizePin').focus();return;
+    }
+    prizeSession=result.session;
+    sessionTimer=setTimeout(()=>{lockPrizes();$('hallMessage').textContent='관리 시간이 끝났어요.';},600000);
+    $('prizeForm').hidden=true;$('hallMessage').textContent='상품 수령 관리 중';
+    await refreshHall();
+  }catch{if(attempt===unlockAttempt)$('hallMessage').textContent='연결 후 다시 시도해 주세요.';}
+  finally{if(attempt===unlockAttempt)$('prizeConfirm').disabled=false;}
+};
+async function changeReceipt(entry,button){
+  const session=prizeSession;
+  if(!session||button.disabled)return;
+  button.disabled=true;
+  try{
+    const received=await rpc('prize_set',{session_id:session,student_rank:entry.rank,collected:!entry.received});
+    if(session!==prizeSession)return;
+    $('hallMessage').textContent=entry.name+(received?' · 상품수령 처리했어요.':' · 수령을 취소했어요.');
+    await refreshHall();
+  }catch(error){
+    if(session!==prizeSession)return;
+    if(error.message==='session expired')lockPrizes();
+    $('hallMessage').textContent=error.message==='session expired'?'관리 시간이 끝났어요. 다시 인증해 주세요.':'처리 결과를 확인하지 못했어요. 새로고침해 주세요.';
+  }finally{button.disabled=false;}
+}
 async function refreshHall(){
   const request=++listing;
   $('hallState').textContent='명단을 불러오는 중…';
   try{
-    const entries=await rpc('list');
+    const entries=await rpc('prize_list');
     if(request!==listing)return;
     $('hallList').replaceChildren();
     for(const entry of entries){
       const row=document.createElement('li');
       const name=document.createElement('strong');
       const time=document.createElement('time');
-      name.textContent=entry.rank+'. '+entry.name;
+      name.textContent=entry.rank+'. '+entry.name+(entry.received?'(상품수령)':'');
       time.dateTime=entry.registered;
       time.textContent=koreanTime.format(new Date(entry.registered));
-      row.append(name,time);$('hallList').append(row);
+      const heading=document.createElement('div');heading.className='prizeRow';heading.append(name);
+      if(prizeSession){
+        const button=document.createElement('button');button.textContent=entry.received?'수령취소':'상품수령';
+        button.setAttribute('aria-label',entry.name+' '+button.textContent);
+        button.onclick=()=>changeReceipt(entry,button);heading.append(button);
+      }
+      row.append(heading,time);$('hallList').append(row);
     }
     $('hallState').textContent=entries.length+' / 30명 · 한국 시간'+(entries.length>=30?' · 등록 마감':entries.length?'':' · 첫 완주자를 기다려요.');
     $('engrave').hidden=!pending||entries.length>=30;

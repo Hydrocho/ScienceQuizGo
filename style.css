@@ -138,3 +138,10 @@ summary::-webkit-details-marker{display:none}
 #creditsText strong{white-space:nowrap;background:#ffe194;color:#49391c}
 #credits button{margin:0;min-width:100px;border-radius:2px;background:#ffdc80;box-shadow:0 3px #956738}
 @media(max-height:430px){#credits[open]{display:flex;width:min(620px,94vw);max-width:94vw;align-items:center}#clubArt{width:44%}.creditsBody{flex:1;padding:12px}}
+
+#prizeTrigger{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:manipulation;user-select:none}
+#prizeForm{padding:10px;background:#fff3d4;border:1px solid #b39b63}
+#prizeForm label{display:block;font-weight:700}
+#prizePin{width:6em;padding:7px;font:inherit}
+.prizeRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prizeRow button{flex:none;border:1px solid #58745d;border-radius:3px;background:#ecf5de;padding:5px 8px}
